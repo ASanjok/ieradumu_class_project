@@ -14,6 +14,9 @@ public partial class SchedulePage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
-        await _viewModel.LoadScheduleAsync();
+        if (BindingContext is ScheduleViewModel vm)
+        {
+            await vm.LoadScheduleAsync();
+        }
     }
 }

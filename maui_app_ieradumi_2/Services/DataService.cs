@@ -16,7 +16,7 @@ namespace maui_app_ieradumi_2.Services
 
         // --- USER ---
 
-        public async Task<bool> LoginAsync(string username, string password)
+        public async Task<bool> LoginAsync(string username, string password) // ok
         {
             if (string.IsNullOrEmpty(username) || string.IsNullOrEmpty(password))
                 return false;
@@ -43,7 +43,7 @@ namespace maui_app_ieradumi_2.Services
             return false;
         }
 
-        public async Task<bool> RegisterAsync(string username, string password)
+        public async Task<bool> RegisterAsync(string username, string password)  // ok
         {
             if (string.IsNullOrEmpty(username) || string.IsNullOrEmpty(password))
                 return false;
@@ -66,7 +66,7 @@ namespace maui_app_ieradumi_2.Services
             return false;
         }
 
-        public async Task<User?> GetUserByIdAsync(string userId)
+        public async Task<User?> GetUserByIdAsync(string userId) // ok
         {
             if (string.IsNullOrEmpty(userId)) return null;
 
@@ -212,24 +212,34 @@ namespace maui_app_ieradumi_2.Services
 
         public async Task<Schedule?> GetScheduleByUserIdAsync(string userId)
         {
+            System.Diagnostics.Debug.WriteLine("get schedule by user async 1");
             if (string.IsNullOrEmpty(userId)) return null;
+            System.Diagnostics.Debug.WriteLine("get schedule by user async 2");
 
             try
             {
+                System.Diagnostics.Debug.WriteLine("get schedule by user async 3");
                 var response = await _httpClient.GetAsync($"api/Schedule/user/{userId}");
+                System.Diagnostics.Debug.WriteLine("get schedule by user async 4");
                 if (response.IsSuccessStatusCode)
                 {
+                    System.Diagnostics.Debug.WriteLine("get schedule by user async 5");
                     return await response.Content.ReadFromJsonAsync<Schedule>();
                 }
+                System.Diagnostics.Debug.WriteLine("get schedule by user async 6");
             }
             catch (Exception ex)
             {
+                System.Diagnostics.Debug.WriteLine("get schedule by user async 7");
                 System.Diagnostics.Debug.WriteLine($"[API Error] GetScheduleByUserIdAsync: {ex.Message}");
+                System.Diagnostics.Debug.WriteLine("get schedule by user async 8");
             }
+            System.Diagnostics.Debug.WriteLine("get schedule by user async 9");
 
             // Если расписания еще нет на сервере (например, вернулся 404), создаем его через POST
             try
             {
+                System.Diagnostics.Debug.WriteLine("get schedule by user async 10");
                 var newSchedule = new Schedule
                 {
                     ID = "schedule_ID_" + Guid.NewGuid().ToString("N").Substring(0, 8),
@@ -238,39 +248,35 @@ namespace maui_app_ieradumi_2.Services
                     ScheduleCreationDate = DateTime.UtcNow,
                     ScheduleLastChangeDate = DateTime.UtcNow
                 };
+                System.Diagnostics.Debug.WriteLine("get schedule by user async 11");
 
                 var createResponse = await _httpClient.PostAsJsonAsync("api/Schedule", newSchedule);
+                System.Diagnostics.Debug.WriteLine("get schedule by user async 12");
                 if (createResponse.IsSuccessStatusCode)
                 {
+                    System.Diagnostics.Debug.WriteLine("get schedule by user async 13");
                     return await createResponse.Content.ReadFromJsonAsync<Schedule>();
                 }
+                System.Diagnostics.Debug.WriteLine("get schedule by user async 14");
             }
             catch (Exception ex)
             {
+                System.Diagnostics.Debug.WriteLine("get schedule by user async 15");
                 System.Diagnostics.Debug.WriteLine($"[API Error] CreateSchedule: {ex.Message}");
             }
+            System.Diagnostics.Debug.WriteLine("get schedule by user async 16");
 
             return null;
         }
 
         public async Task UpdateScheduleAsync(Schedule schedule)
         {
-            if (schedule == null) return;
+            if (schedule == null || schedule.HabitSchedules == null) return;
 
             try
             {
-                // 1. Обновляем/создаем сам Schedule
-                schedule.ScheduleLastChangeDate = DateTime.UtcNow;
-                await _httpClient.PostAsJsonAsync("api/Schedule", schedule);
-
-                // 2. Отправляем элементы расписания в POST /api/Schedule/{scheduleId}/items
-                if (schedule.HabitSchedules != null)
-                {
-                    foreach (var item in schedule.HabitSchedules)
-                    {
-                        await _httpClient.PostAsJsonAsync($"api/Schedule/{schedule.ID}/items", item);
-                    }
-                }
+                var response = await _httpClient.PostAsJsonAsync($"api/Schedule/{schedule.ID}/items", schedule.HabitSchedules);
+                response.EnsureSuccessStatusCode();
             }
             catch (Exception ex)
             {

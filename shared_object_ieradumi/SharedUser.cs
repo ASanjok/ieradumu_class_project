@@ -21,7 +21,7 @@ namespace shared_object_ieradumi
         {
             public string ID { get; set; }
             public string Username { get; set; }
-            public string Email { get; set; }
+            public string? Email { get; set; }
             public string Password { get; set; }
             public bool Archived { get; set; }
             public DateTime UserCreationDate { get; set; }
@@ -31,7 +31,7 @@ namespace shared_object_ieradumi
         public class UpdateUserData
         {
             public string Username { get; set; }
-            public string Email { get; set; }
+            public string? Email { get; set; }
             public string Password { get; set; }
             public bool Archived { get; set; }
         }

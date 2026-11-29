@@ -75,9 +75,12 @@ namespace maui_app_ieradumi_2.ViewModels
             var userId = await SecureStorage.GetAsync("LoggedInUserID");
             var schedule = await _dataService.GetScheduleByUserIdAsync(userId);
 
+            System.Diagnostics.Debug.WriteLine("in save after get schedule by user async 1");
             if (schedule != null)
             {
+                System.Diagnostics.Debug.WriteLine("in save after get schedule by user async 2");
                 schedule.HabitSchedules ??= new List<HabitSchedule>();
+                System.Diagnostics.Debug.WriteLine("in save after get schedule by user async 3");
 
                 var newHabitSchedule = new HabitSchedule
                 {
@@ -89,14 +92,19 @@ namespace maui_app_ieradumi_2.ViewModels
                     CreatedAt = DateTime.Now,
                     DeletedAt = null
                 };
+                System.Diagnostics.Debug.WriteLine("in save after get schedule by user async 4");
 
                 schedule.HabitSchedules.Add(newHabitSchedule);
+                System.Diagnostics.Debug.WriteLine("in save after get schedule by user async 5");
 
                 // Сохраняем расписание и дочерний элемент в базу
                 await _dataService.UpdateScheduleAsync(schedule);
+                System.Diagnostics.Debug.WriteLine("in save after get schedule by user async 6");
 
                 System.Diagnostics.Debug.WriteLine("Привычка успешно сохранена в базу!");
+                System.Diagnostics.Debug.WriteLine("in save after get schedule by user async 7");
                 await Shell.Current.GoToAsync("//SchedulePage");
+                System.Diagnostics.Debug.WriteLine("in save after get schedule by user async 8");
             }
         }
     }

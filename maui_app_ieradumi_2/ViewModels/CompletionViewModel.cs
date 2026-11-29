@@ -50,12 +50,14 @@ namespace maui_app_ieradumi_2.ViewModels
                 var now = DateTime.Now;
 
                 var activeItemsForDay = allScheduleItems
-                    .Where(hs =>
-                        hs.DayOfWeek == dayOfWeekStr &&
-                        hs.CreatedAt.Date <= SelectedDate.Date &&
-                        (hs.DeletedAt == null || hs.DeletedAt.Value.Date > SelectedDate.Date))
-                    .OrderBy(hs => hs.ScheduledTime)
-                    .ToList();
+            .Where(hs =>
+                hs.DayOfWeek == dayOfWeekStr &&
+                hs.CreatedAt.Date <= SelectedDate.Date &&
+                (hs.DeletedAt == null || hs.DeletedAt.Value.Date > SelectedDate.Date))
+            .OrderBy(hs => hs.ScheduledTime)
+            .ToList();
+
+                var usedCompletionIds = new HashSet<string>();
 
                 foreach (var item in activeItemsForDay)
                 {
@@ -65,9 +67,26 @@ namespace maui_app_ieradumi_2.ViewModels
                     var scheduledDateTime = SelectedDate.Date + item.ScheduledTime;
                     var scheduledTimeOnly = TimeOnly.FromTimeSpan(item.ScheduledTime);
 
+                    // Сначала ищем запись, привязанную к этому дню и конкретному времени слота
                     var completionRecord = completions.FirstOrDefault(c =>
+                        !usedCompletionIds.Contains(c.ID) &&
                         c.HabitID == item.HabitID &&
-                        c.CompletionDate.Date == SelectedDate.Date);
+                        c.CompletionDate.Date == SelectedDate.Date &&
+                        c.ScheduleTime != null &&
+                        c.ScheduleTime.TryGetValue(dayOfWeekStr, out var recordedTime) &&
+                        recordedTime == scheduledTimeOnly);
+
+                    // Запасной вариант для старых записей без заполненного ScheduleTime
+                    completionRecord ??= completions.FirstOrDefault(c =>
+                        !usedCompletionIds.Contains(c.ID) &&
+                        c.HabitID == item.HabitID &&
+                        c.CompletionDate.Date == SelectedDate.Date &&
+                        (c.ScheduleTime == null || c.ScheduleTime.Count == 0));
+
+                    if (completionRecord != null && !string.IsNullOrEmpty(completionRecord.ID))
+                    {
+                        usedCompletionIds.Add(completionRecord.ID);
+                    }
 
                     string status;
 

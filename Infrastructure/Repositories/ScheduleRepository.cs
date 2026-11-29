@@ -14,10 +14,24 @@ namespace Infrastructure.Repositories
         {
             _dbContext = context;
         }
-        public async Task<Schedule> GetScheduleAsync(string userid)
+        public async Task<Schedule> GetScheduleByUserIdAsync(string userid)
         {
             var schedule = await _dbContext.Schedules
                 .FirstOrDefaultAsync(s => s.UserID == userid);
+
+            if (schedule == null)
+                return null!;
+
+            schedule.HabitSchedules = await _dbContext.HabitSchedules
+                .Where(hs => hs.ScheduleID == schedule.ID && hs.DeletedAt == null)
+                .ToListAsync();
+
+            return schedule;
+        }
+        public async Task<Schedule> GetScheduleByScheduleIdAsync(string scheduleid)
+        {
+            var schedule = await _dbContext.Schedules
+                .FirstOrDefaultAsync(s => s.ID == scheduleid);
 
             if (schedule == null)
                 return null!;

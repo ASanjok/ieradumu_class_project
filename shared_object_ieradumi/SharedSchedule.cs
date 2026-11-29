@@ -77,6 +77,7 @@ namespace shared_object_ieradumi
             public string ID { get; set; } 
             public string UserID { get; set; }
             public bool Archived { get; set; }
+            public List<SharedHabitSchedule.FullHabitScheduleData>? HabitSchedules { get; set; }
             public DateTime ScheduleCreationDate { get; set; }
             public DateTime ScheduleLastChangeDate { get; set; }
         }

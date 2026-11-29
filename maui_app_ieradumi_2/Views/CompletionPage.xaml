@@ -94,6 +94,12 @@
                                         <Setter Property="IsEnabled"
                                                 Value="False" />
                                     </DataTrigger>
+                                    <DataTrigger TargetType="Button"
+                                                 Binding="{Binding Status}"
+                                                 Value="CompletedLate">
+                                        <Setter Property="IsEnabled"
+                                                Value="False" />
+                                    </DataTrigger>
                                 </Button.Triggers>
                             </Button>
                         </Grid>
