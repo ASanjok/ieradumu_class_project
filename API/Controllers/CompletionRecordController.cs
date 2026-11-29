@@ -42,7 +42,7 @@ namespace API.Controllers
             return Ok(response);
         }
 
-        // POST: api/CompletionRecord
+        // POST: api/CompletionRecordd
         [HttpPost]
         public async Task<ActionResult> CreateCompletionRecord([FromBody] SharedCompletionRecord.FullCompletionRecordData request)
         {
