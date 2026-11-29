@@ -369,4 +369,4 @@ FodyWeavers.xsd
 
 
 # db file 
-.db
+*.db
