@@ -18,7 +18,7 @@ namespace class_project_ieradumi
         public bool HasTheRecordBeenUsed { get; set; } // прошла ли дата этой привычки, либо была ли она использована
         [Ignore]
         [NotMapped]
-        public Dictionary<string, TimeOnly> ScheduleTime { get; set; }
+        public Dictionary<string, TimeOnly> ScheduleTime { get; set; } = new();
         public string ScheduleTimeJSON
         {
             get => JsonSerializer.Serialize(ScheduleTime);

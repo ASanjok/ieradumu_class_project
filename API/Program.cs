@@ -37,7 +37,8 @@ if (app.Environment.IsDevelopment())
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<DBContext>();
-    db.Database.EnsureCreated();
+    await db.Database.EnsureCreatedAsync();
+    await DbInitializer.SeedAsync(db);
 }
 
 app.UseHttpsRedirection();
@@ -46,4 +47,4 @@ app.UseAuthorization();
 
 app.MapControllers();
 
-app.Run();
+await app.RunAsync();

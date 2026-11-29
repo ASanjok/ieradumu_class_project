@@ -63,7 +63,7 @@ namespace class_project_ieradumi
         public DateTime HabitCreationDate { get => _habitCreationDate; init => _habitCreationDate = value; }
 
         private DateTime _habitLastChangeDate;
-        public DateTime HabitLastChangeDate { get => _habitCreationDate; set => _habitCreationDate = value; }
+        public DateTime HabitLastChangeDate { get => _habitLastChangeDate; set => _habitLastChangeDate = value; }
         public Habit()
         {
             _habitCreationDate = DateTime.Now;
