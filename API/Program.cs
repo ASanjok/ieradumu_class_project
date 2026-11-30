@@ -2,17 +2,19 @@ using Application.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using Infrastructure.Repositories;
 using Infrastructure.Data;
+using Microsoft.EntityFrameworkCore.SqlServer;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
-
 builder.Services.AddControllers();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 
-builder.Services.AddDbContext<DBContext>(options =>
-    options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")));
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
+    ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
 
+builder.Services.AddDbContext<DBContext>(options =>
+    options.UseSqlServer(connectionString));
 
 builder.Services.AddScoped<IHabitRepository, HabitRepository>();
 builder.Services.AddScoped<ICompletionRecordRepository, CompletionRecordRepository>();
@@ -37,7 +39,7 @@ if (app.Environment.IsDevelopment())
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<DBContext>();
-    await db.Database.EnsureCreatedAsync();
+    await db.Database.MigrateAsync();
     await DbInitializer.SeedAsync(db);
 }
 

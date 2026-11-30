@@ -1,7 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-using class_project_ieradumi;
+﻿using class_project_ieradumi;
 using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Data
