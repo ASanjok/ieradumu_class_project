@@ -1,0 +1,200 @@
+﻿@page "/"
+@page "/completion"
+@rendermode InteractiveServer
+@using class_project_ieradumi
+@using Blazor_web_app_ieradumi.Services
+@layout MainLayout
+@inject DataService _dataService
+
+<h1>Выполнение привычек</h1>
+
+<div class="mb-3 d-flex align-items-center gap-3">
+    <label class="fw-bold">Дата:</label>
+    <input type="date" class="form-control w-auto" value="@selectedDate.ToString("yyyy-MM-dd")" @onchange="OnDateChanged" />
+    <span class="text-muted">(@selectedDate.DayOfWeek)</span>
+</div>
+
+@if (isLoading)
+{
+    <p>Загрузка...</p>
+}
+else if (!string.IsNullOrEmpty(errorMessage))
+{
+    <div class="alert alert-danger">@errorMessage</div>
+}
+else if (!activeHabits.Any())
+{
+    <div class="alert alert-info">
+        На <b>@selectedDate.DayOfWeek</b> (@selectedDate.ToString("dd.MM.yyyy")) привычек в расписании нет.
+    </div>
+}
+else
+{
+    <div class="list-group">
+        @foreach (var habit in activeHabits)
+        {
+            var completion = todayCompletions.FirstOrDefault(c => c.HabitID == habit.ID);
+            bool isCompleted = completion != null;
+
+            var scheduledItem = userSchedule?.HabitSchedules?
+                .FirstOrDefault(hs => hs.HabitID == habit.ID &&
+                                      hs.DeletedAt == null &&
+                                      hs.DayOfWeek.Equals(selectedDate.DayOfWeek.ToString(), StringComparison.OrdinalIgnoreCase));
+
+            <div class="list-group-item d-flex justify-content-between align-items-center">
+                <div>
+                    <h5 class="mb-1">
+                        @habit.HabitName
+                        @if (scheduledItem != null)
+                        {
+                            <span class="badge bg-secondary ms-2">@scheduledItem.ScheduledTime.ToString(@"hh\:mm")</span>
+                        }
+                    </h5>
+                    <small class="text-muted">@habit.HabitDescription</small>
+                    @if (isCompleted)
+                    {
+                        <span class="badge bg-success ms-2">
+                            Выполнено @(completion!.InTime ? "(Вовремя)" : "(С опозданием)")
+                        </span>
+                    }
+                </div>
+
+                <div>
+                    @if (!isCompleted)
+                    {
+                        <button class="btn btn-success" @onclick="() => CompleteHabit(habit.ID)">
+                            Отметить выполнение
+                        </button>
+                    }
+                    else
+                    {
+                        <button class="btn btn-outline-danger btn-sm" @onclick="() => UndoCompletion(completion!.ID)">
+                            Отменить
+                        </button>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private DateTime selectedDate = DateTime.Today;
+    private List<Habit> activeHabits = new();
+    private List<CompletionRecord> todayCompletions = new();
+    private Schedule? userSchedule;
+    private bool isLoading = true;
+    private string? errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadData();
+    }
+
+    private async Task OnDateChanged(ChangeEventArgs e)
+    {
+        if (DateTime.TryParse(e.Value?.ToString(), out var parsedDate))
+        {
+            selectedDate = parsedDate;
+            await LoadData();
+        }
+    }
+
+    private async Task LoadData()
+    {
+        try
+        {
+            isLoading = true;
+            errorMessage = null;
+
+            var allHabits = await _dataService.GetHabitsAsync();
+            todayCompletions = await _dataService.GetCompletionsByDateAsync(selectedDate);
+            userSchedule = await _dataService.GetScheduleAsync();
+
+            string selectedDayName = selectedDate.DayOfWeek.ToString();
+
+            // Собираем время выполнения для привычек, запланированных на выбранный день недели
+            var timeByHabit = userSchedule?.HabitSchedules?
+                .Where(hs => hs.DeletedAt == null &&
+                             hs.DayOfWeek.Equals(selectedDayName, StringComparison.OrdinalIgnoreCase))
+                .GroupBy(hs => hs.HabitID)
+                .ToDictionary(g => g.Key, g => g.Min(x => x.ScheduledTime)) ?? new Dictionary<string, TimeSpan>();
+
+            // Оставляем только активные привычки из расписания и сортируем их по времени
+            activeHabits = allHabits
+                .Where(h => !h.Archived && timeByHabit.ContainsKey(h.ID))
+                .OrderBy(h => timeByHabit[h.ID])
+                .ToList();
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Ошибка API: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task CompleteHabit(string habitId)
+    {
+        try
+        {
+            errorMessage = null;
+            var now = selectedDate.Date == DateTime.Today
+                ? DateTime.Now
+                : selectedDate.Date.Add(DateTime.Now.TimeOfDay);
+
+            string dayName = selectedDate.DayOfWeek.ToString();
+
+            var scheduleDict = new Dictionary<string, TimeOnly>(StringComparer.OrdinalIgnoreCase);
+            if (userSchedule?.HabitSchedules != null)
+            {
+                foreach (var item in userSchedule.HabitSchedules.Where(hs => hs.HabitID == habitId && hs.DeletedAt == null))
+                {
+                    scheduleDict[item.DayOfWeek.Trim()] = TimeOnly.FromTimeSpan(item.ScheduledTime);
+                }
+            }
+
+            bool inTime = false;
+            if (scheduleDict.TryGetValue(dayName, out var scheduledTime))
+            {
+                if (selectedDate.Date < DateTime.Today)
+                {
+                    inTime = false;
+                }
+                else if (selectedDate.Date > DateTime.Today)
+                {
+                    inTime = true;
+                }
+                else
+                {
+                    var currentTime = TimeOnly.FromDateTime(now);
+                    inTime = currentTime.Hour < scheduledTime.Hour ||
+                             (currentTime.Hour == scheduledTime.Hour && currentTime.Minute <= scheduledTime.Minute);
+                }
+            }
+
+            await _dataService.MarkCompletedAsync(habitId, now, inTime, scheduleDict);
+            await LoadData();
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Ошибка при отметке выполнения: {ex.Message}";
+        }
+    }
+
+    private async Task UndoCompletion(string recordId)
+    {
+        try
+        {
+            errorMessage = null;
+            await _dataService.DeleteCompletionAsync(recordId);
+            await LoadData();
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Ошибка при отмене выполнения: {ex.Message}";
+        }
+    }
+}

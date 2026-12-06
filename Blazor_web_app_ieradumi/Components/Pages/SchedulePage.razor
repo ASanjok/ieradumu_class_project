@@ -1,0 +1,136 @@
+﻿@page "/schedule"
+@using class_project_ieradumi
+@using Blazor_web_app_ieradumi.Services
+@rendermode InteractiveServer
+@inject DataService _dataService
+
+<h1>Расписание привычек</h1>
+
+@if (isLoading)
+{
+    <p>Загрузка расписания...</p>
+}
+else if (!string.IsNullOrEmpty(errorMessage))
+{
+    <div class="alert alert-danger">@errorMessage</div>
+}
+else
+{
+    <div class="card p-3 mb-4">
+        <h5>Добавить привычку в расписание</h5>
+        <div class="row g-2">
+            <div class="col-md-4">
+                <select class="form-select" @bind="selectedHabitId">
+                    <option value="">-- Выберите привычку --</option>
+                    @foreach (var h in habits.Where(x => !x.Archived))
+                    {
+                        <option value="@h.ID">@h.HabitName</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <select class="form-select" @bind="selectedDay">
+                    @foreach (var day in Enum.GetNames(typeof(DayOfWeek)))
+                    {
+                        <option value="@day">@day</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <input type="time" class="form-control" value="@selectedTimeString" @onchange="OnTimeChanged" />
+            </div>
+            <div class="col-md-2">
+                <button class="btn btn-primary w-100" @onclick="AddItem">Добавить</button>
+            </div>
+        </div>
+    </div>
+
+    @if (schedule?.HabitSchedules == null || !schedule.HabitSchedules.Any(x => x.DeletedAt == null))
+    {
+        <p class="text-muted">В расписании пока нет записей.</p>
+    }
+    else
+    {
+        <table class="table table-bordered">
+            <thead>
+                <tr>
+                    <th>День недели</th>
+                    <th>Привычка</th>
+                    <th>Плановое время</th>
+                    <th>Действие</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in schedule.HabitSchedules.Where(x => x.DeletedAt == null).OrderBy(x => x.DayOfWeek))
+                {
+                    var habitName = habits.FirstOrDefault(h => h.ID == item.HabitID)?.HabitName ?? item.HabitID;
+                    <tr>
+                        <td>@item.DayOfWeek</td>
+                        <td>@habitName</td>
+                        <td>@item.ScheduledTime.ToString(@"hh\:mm")</td>
+                        <td>
+                            <button class="btn btn-sm btn-danger" @onclick="() => DeleteItem(item.ID)">
+                                Удалить
+                            </button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+}
+
+@code {
+    private Schedule? schedule;
+    private List<Habit> habits = new();
+    private string selectedHabitId = "";
+    private string selectedDay = "Monday";
+    private string selectedTimeString = "18:00";
+    private bool isLoading = true;
+    private string? errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadData();
+    }
+
+    private void OnTimeChanged(ChangeEventArgs e)
+    {
+        selectedTimeString = e.Value?.ToString() ?? "18:00";
+    }
+
+    private async Task LoadData()
+    {
+        try
+        {
+            isLoading = true;
+            errorMessage = null;
+            habits = await _dataService.GetHabitsAsync();
+            schedule = await _dataService.GetScheduleAsync();
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Ошибка API: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task AddItem()
+    {
+        if (schedule == null || string.IsNullOrEmpty(selectedHabitId)) return;
+        if (!TimeSpan.TryParse(selectedTimeString, out var parsedTime))
+            parsedTime = new TimeSpan(18, 0, 0);
+
+        await _dataService.AddScheduleItemAsync(schedule.ID, selectedHabitId, selectedDay, parsedTime);
+        await LoadData();
+    }
+
+    private async Task DeleteItem(string habitScheduleId)
+    {
+        await _dataService.DeleteScheduleItemAsync(habitScheduleId);
+        await LoadData();
+    }
+}

@@ -1,6 +1,7 @@
 <Solution>
   <Project Path="API/API.csproj" Id="8b723115-3b79-4288-97ca-04962eb4f4db" />
   <Project Path="Application/Application.csproj" Id="a603e3a3-f9e7-45f0-a2a3-1acfc06bba7e" />
+  <Project Path="Blazor_web_app_ieradumi/Blazor_web_app_ieradumi.csproj" Id="6f1053ee-b777-4de9-96ba-16e64f63f80b" />
   <Project Path="class_project_ieradumi/class_project_ieradumi.csproj" Id="bdeb7cc8-eed7-4ab9-af09-dc27bbec114f" />
   <Project Path="console_project_ieradumi/console_project_ieradumi.csproj" Id="0d59f030-fff2-4faf-ac15-06a6f94998c0" />
   <Project Path="Infrastructure/Infrastructure.csproj" Id="7c0614c9-257b-4abb-a6c9-027b7f379ac8" />

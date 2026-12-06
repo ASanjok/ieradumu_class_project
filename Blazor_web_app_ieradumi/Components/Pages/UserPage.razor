@@ -1,0 +1,70 @@
+﻿@page "/user"
+@rendermode InteractiveServer
+@using class_project_ieradumi
+@using Blazor_web_app_ieradumi.Services
+@inject DataService _dataService
+
+<h1>Профиль пользователя</h1>
+
+@if (isLoading)
+{
+    <p>Загрузка профиля...</p>
+}
+else if (user == null)
+{
+    <div class="alert alert-danger">Не удалось загрузить пользователя из API.</div>
+}
+else
+{
+    <div class="card p-4" style="max-width: 500px;">
+        <div class="mb-3">
+            <label class="form-label">ID пользователя</label>
+            <input class="form-control" value="@user.ID" disabled />
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Имя пользователя (Username)</label>
+            <input class="form-control" @bind="user.Username" />
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Email</label>
+            <input class="form-control" @bind="user.Email" />
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Пароль</label>
+            <input type="password" class="form-control" @bind="user.Password" />
+        </div>
+
+        <button class="btn btn-primary" @onclick="SaveUser">Сохранить изменения</button>
+
+        @if (!string.IsNullOrEmpty(statusMessage))
+        {
+            <div class="alert alert-success mt-3">@statusMessage</div>
+        }
+    </div>
+}
+
+@code {
+    private User? user;
+    private bool isLoading = true;
+    private string? statusMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            isLoading = true;
+            user = await _dataService.GetCurrentUserAsync();
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task SaveUser()
+    {
+        if (user == null) return;
+        await _dataService.UpdateUserAsync(user);
+        statusMessage = "Данные пользователя успешно обновлены!";
+    }
+}

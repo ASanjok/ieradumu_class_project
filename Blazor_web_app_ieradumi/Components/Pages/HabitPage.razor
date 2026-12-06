@@ -1,0 +1,114 @@
+﻿@page "/habits"
+@rendermode InteractiveServer
+@using class_project_ieradumi
+@using Blazor_web_app_ieradumi.Services
+@inject DataService _dataService
+
+<h1>Привычки</h1>
+
+<div class="card p-3 mb-4">
+    <h5>Добавить новую привычку</h5>
+    <div class="row g-2">
+        <div class="col-md-4">
+            <input class="form-control" placeholder="Название привычки" @bind="newHabitName" />
+        </div>
+        <div class="col-md-5">
+            <input class="form-control" placeholder="Описание" @bind="newHabitDescription" />
+        </div>
+        <div class="col-md-3">
+            <button class="btn btn-primary w-100" @onclick="CreateHabit">Добавить</button>
+        </div>
+    </div>
+</div>
+
+@if (isLoading)
+{
+    <p>Загрузка данных из API...</p>
+}
+else if (!string.IsNullOrEmpty(errorMessage))
+{
+    <div class="alert alert-danger">@errorMessage</div>
+}
+else
+{
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Название</th>
+                <th>Описание</th>
+                <th>Статус</th>
+                <th>Действия</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var habit in habits)
+            {
+                <tr class="@(habit.Archived ? "table-secondary text-muted" : "")">
+                    <td><b>@habit.HabitName</b></td>
+                    <td>@habit.HabitDescription</td>
+                    <td>@(habit.Archived ? "В архиве" : "Активна")</td>
+                    <td>
+                        <button class="btn btn-sm btn-warning me-2" @onclick="() => ToggleArchive(habit)">
+                            @(habit.Archived ? "Восстановить" : "В архив")
+                        </button>
+                        <button class="btn btn-sm btn-danger" @onclick="() => DeleteHabit(habit.ID)">
+                            Удалить
+                        </button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<Habit> habits = new();
+    private string newHabitName = "";
+    private string newHabitDescription = "";
+    private bool isLoading = true;
+    private string? errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadData();
+    }
+
+    private async Task LoadData()
+    {
+        try
+        {
+            isLoading = true;
+            errorMessage = null;
+            habits = await _dataService.GetHabitsAsync();
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Ошибка подключения к API: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task CreateHabit()
+    {
+        if (string.IsNullOrWhiteSpace(newHabitName)) return;
+        await _dataService.CreateHabitAsync(newHabitName, newHabitDescription);
+        newHabitName = "";
+        newHabitDescription = "";
+        await LoadData();
+    }
+
+    private async Task ToggleArchive(Habit habit)
+    {
+        await _dataService.ToggleArchiveHabitAsync(habit);
+        await LoadData();
+    }
+
+    private async Task DeleteHabit(string id)
+    {
+        await _dataService.DeleteHabitAsync(id);
+        await LoadData();
+    }
+}
